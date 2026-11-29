@@ -1,5 +1,5 @@
 (*----------------------------------------------------------------------------*
- # Modularnost
+ # Abstrakcija
 [*----------------------------------------------------------------------------*)
 
 (*----------------------------------------------------------------------------*
@@ -127,7 +127,7 @@ let rec eq a b =
 
   let of_int b = 
     let rec aux acc y =
-      if b <= 0 then acc
+      if y <= 0 then acc
       else aux (Succ acc) (y - 1)
     in
     aux Zero b
@@ -158,7 +158,7 @@ end
 dostop imamo samo do operacij v signaturi NAT.
 Definicije, ki smo si jih napisali v naravnem jeziku moramo prepisati v jezik tipa NAT
 Moramo se omejiti na to, da delamo s tipom N*)
-module Nat_calculations (N: NAT) : CALC with type t := N.t = struct
+module Nat_calculations (N: NAT) : CALC with type t := N.t = struct (*to za type t lahko sem gor vržemo ali pa potem notri definiramo*)
   let rec factorial a =
     if (N.eq a N.zero) then N.one else N.( ** ) a (factorial (N.( -- ) a N.one))
 
@@ -207,15 +207,32 @@ let fact_5_peano = Nat_peano.to_int (Nat_peano_calc.factorial (Nat_peano.of_int 
 [*----------------------------------------------------------------------------*)
 
 module Nat_pair (A: NAT) (B: NAT) : NAT = struct
-  type t = A.t * B.t
+  type t = A.t * B.t (*t je zdaj okrajšava za produkt tipov A.t in B.t*)
 
-  let eq x y = failwith "later"
+  let eq x y = match x, y with
+  | ((a,b), (c,d)) -> A.eq a c && B.eq b d
   let zero = (A.zero, B.zero)
   (* Dodajte manjkajoče! *)
+  let one = (A.one, B.one)
+  let ( ++ ) (a,b) (c,d) = A.(++) a c, B.(++) b d 
+  let ( -- ) (a,b) (c,d) = A.(--) a c, B.(--) b d 
+  let ( ** ) (a,b) (c,d) = A.( ** ) a c, B.( ** ) b d 
+  let to_int (a,b) = max (A.to_int a) (B.to_int b)
+  let of_int x = (A.of_int (x-1), B.of_int x) 
 end
 
 module Nat_pair_int_peano = Nat_pair (Nat_int) (Nat_peano)
 (* Poskusite narediti nekaj testnih računov. *)
+(* let st1: Nat_pair_int_peano.t = (Nat_int.of_int 2, Nat_peano.of_int 1) 
+to ne bo delovalo, razen če definiramo t že čisto zgoraj za NAT: with type t = A.t * B.t 
+t ni nujno par tudi v tem funktorju, mi bi ga lahko definirali kot karkoli,
+zato nam ne dovoli da kar tako pišemo to kot par
+OCaml se pretvarja na zunaj, da ne ve, da je t par, to je skrito*)
+
+let st1 = Nat_pair_int_peano.of_int 10
+let st2 = Nat_pair_int_peano.of_int 12
+
+let st3 = Nat_pair_int_peano.( ** ) st1 st2 (* malo smotano sem definiral **, ker že obstaja, bolje bi bilo kaj drugega*)
 
 (*----------------------------------------------------------------------------*
  ## Kompleksna števila
@@ -270,7 +287,14 @@ module type COMPLEX = sig
   type t
   val eq : t -> t -> bool
   (* Dodajte manjkajoče! *)
-end
+  val zero: t
+  val one: t
+  val imag: t
+  val neg: t -> t
+  val conj: t -> t
+  val ( ++ ): t -> t -> t
+  val ( ** ): t -> t -> t
+end (* v signaturi dajemo dvopičja, v modulu pa enačaje *)
 
 (*----------------------------------------------------------------------------*
  Napišite kartezično implementacijo kompleksnih števil, kjer ima vsako
@@ -281,8 +305,15 @@ module Cartesian : COMPLEX = struct
 
   type t = {re : float; im : float}
 
-  let eq x y = failwith "later"
+  let eq x y = x = y (*u izi, to tudi deluje!*)
   (* Dodajte manjkajoče! *)
+  let zero = {re = 0.; im = 0.}
+  let one = {re = 1.; im = 0.}
+  let imag = {re = 0.; im = 1.}
+  let neg x = {re = -. x.re; im = -. x.im} 
+  let conj x = {re = x.re; im = -. x.im}
+  let ( ++ ) x y = {re = x.re +. y.re; im = x.im +. y.im}
+  let ( ** ) x y = {re = (x.re *. y.re) -. (x.im *. y.im); im = (x.re *. y.im) +. (x.im *. y.re)}
 
 end
 
@@ -294,7 +325,7 @@ end
 [*----------------------------------------------------------------------------*)
 
 module Polar : COMPLEX = struct
-
+  (* bom uporabil radiane za kote *)
   type t = {magn : float; arg : float}
 
   (* Pomožne funkcije za lažje življenje. *)
@@ -302,7 +333,13 @@ module Polar : COMPLEX = struct
   let rad_of_deg deg = (deg /. 180.) *. pi
   let deg_of_rad rad = (rad /. pi) *. 180.
 
-  let eq x y = failwith "later"
-  (* Dodajte manjkajoče! *)
+  let eq x y = x.magn = y.magn && mod_float (deg_of_rad x.arg -. deg_of_rad y.arg) 360. = 0. 
+  let zero = {magn = 0.; arg = 0.}
+  let one = {magn = 1.; arg = 0.}
+  let imag = {magn = 1.; arg = pi /. 2.}
+  let neg x = {x with arg = x.arg +. pi}
+  let conj x = {magn = x.magn; arg = (2. *. pi) -. x.arg} 
+  let ( ++ ) = failwith "later"
+  let ( ** ) = failwith "later"
 
 end

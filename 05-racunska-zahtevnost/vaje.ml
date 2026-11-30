@@ -31,9 +31,29 @@
  element seznama `list`, seznam `list'` pa je enak seznamu `list` brez prve
  pojavitve elementa `z`. V primeru praznega seznama vrne `None`. Kakšna je
  časovna zahtevnost funkcije?
+ !
+ Časovna zahtevnost je O(n), saj samo gremo čez seznam 2x
+ !
 [*----------------------------------------------------------------------------*)
 
-let min_and_rest _ = ()
+let min_and_rest sez = 
+  match sez with
+  | [] -> None
+  | _ ->
+    let rec odstrani l a =
+      match l with
+      | [] -> []
+      | x::xs -> if x = a then xs else x :: odstrani xs a
+    in
+    let rec najmanjsi l = match l with
+    | [] -> failwith "Prazen seznam"
+    | [a] -> a
+    | x::y::xs -> if x >= y then najmanjsi (y::xs) else najmanjsi (x::xs)
+    in
+    let m = najmanjsi sez in
+    Some (m, odstrani sez m)
+
+
 
 let primer_min_and_rest = min_and_rest [3; 1; 2; 1]
 (* val primer_min_and_rest : (int * int list) option = Some (1, [3; 2; 1]) *)
@@ -41,11 +61,19 @@ let primer_min_and_rest = min_and_rest [3; 1; 2; 1]
 (*----------------------------------------------------------------------------*
  Funkcija `selection_sort` je implementacija zgoraj opisanega algoritma.
  Kakšna je njena časovna zahtevnost?
-
+ !
+ Časovna zahtevnost je O(n^2), vsak element seznama vstavljamo v nov seznam,
+ torej za vsak element lahko porabimo n časa, elementov pa je tudi n
+ !
  Namig: Uporabite funkcijo `min_and_rest` iz prejšnje naloge.
 [*----------------------------------------------------------------------------*)
 
-let selection_sort _ = ()
+let selection_sort sez = 
+  let rec aux l acc = match min_and_rest l with
+  | None -> acc
+  | Some (x,y) -> aux y (x::acc)
+  in List.rev (aux sez []) (*List.rev je O(n)*)
+  
 
 let primer_selection_sort = selection_sort [3; 2; 5; 9; 1; 7; 4; 3]
 (* val primer_selection_sort : int list = [1; 2; 3; 3; 4; 5; 7; 9] *)
@@ -55,6 +83,14 @@ let primer_selection_sort = selection_sort [3; 2; 5; 9; 1; 7; 4; 3]
  Kaj pa, če bi namesto tega vsak naslednji element na konec urejenega
  podseznama dodali z `@`? Ali bi se s tem spremenila časovna zahtevnost
  urejanja?
+ !
+ Časovna zahtevnost za dodajanje elementa z @ je O(n).
+ Za vsak element bi potem rabili O(n), da ga najdemo, potem pa še O(n), da ga damo v seznam.
+ Skupaj je to O(n), saj je to isto kot če prvo gremo čez en seznam, nato pa še čez enega.
+ Ker je O(n) za vsak element n-dolgega seznama, je skupaj to O(n^2).
+ Časovna zahtevnost se ne spremeni.
+ !
+
 [*----------------------------------------------------------------------------*)
 
 (*----------------------------------------------------------------------------*
@@ -76,8 +112,10 @@ let primer_selection_sort = selection_sort [3; 2; 5; 9; 1; 7; 4; 3]
  na mestu in vrne naj `unit`.
 [*----------------------------------------------------------------------------*)
 
-let swap _ _ _ = ()
-
+let swap a i j = let z = a.(i) in 
+a.(i) <- a.(j); (*podpičje nam dovoli da več teh damo eno za drugo*)
+a.(j) <- z
+(* <- je operator za zamenjavo vrednosti, vrne unit ker spremeni naš array direkt*)
 let primer_swap =
   let test = [|0; 1; 2; 3; 4|] in
   swap test 1 4;
@@ -89,9 +127,28 @@ let primer_swap =
  `a` med indeksoma `lower` in `upper` (oba indeksa sta vključena).
 [*----------------------------------------------------------------------------*)
 
-let index_min _ _ _ = ()
+let index_min a lower upper = 
+  let rec aux arr low up i =
+    if low = up then i else
+      if arr.(low) >= arr.(i) then aux arr (low + 1) up i 
+      else aux arr (low + 1) up low
+    in
+  aux a lower upper lower (*boljše je tisto spodaj*)
+
+let index_min a lower upper =
+  let rec aux arr low up =
+    if low = up then low else
+      if arr.(low) <= arr.(up) then aux arr low (up-1) else aux arr (low+1) up
+      (*odstranimo tistega, ki je večji in manjšamo robove - kot dva pointerja na robovih ki gresta skupaj*)
+    in
+  aux a lower upper 
+  (*ocaml vzame najbolj spodnjo možno definicijo funkcije,
+    moramo pa paziti, če delamo kaj vmes z njimi, ker pobere ta aktualno definicijo*)
+
 
 let primer_index_min = index_min [|0; 2; 9; 3; 6|] 2 4
+let primer_index_min_2 = index_min [|12; 24; 31; 8; 19|] 0 4
+let primer_index_min_3 = index_min [|8; 9; 1; 2; 3; 5|] 1 5
 (* val primer_index_min : int = 3 *)
 
 (*----------------------------------------------------------------------------*
@@ -99,7 +156,11 @@ let primer_index_min = index_min [|0; 2; 9; 3; 6|] 2 4
  Kakšna je njena časovna zahtevnost?
 [*----------------------------------------------------------------------------*)
 
-let selection_sort_array _ = ()
+let selection_sort_array a = ()
+  (*let upper = Array.length a - 1 in
+  let rec aux a i = 
+    let *) 
+ 
 
 let primer_selection_sort_array =
   let test = [|3; 2; 5; 9; 1; 7; 4; 3|] in

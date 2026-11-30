@@ -340,6 +340,6 @@ module Polar : COMPLEX = struct
   let neg x = {x with arg = x.arg +. pi}
   let conj x = {magn = x.magn; arg = (2. *. pi) -. x.arg} 
   let ( ++ ) = failwith "later"
-  let ( ** ) = failwith "later"
+  let ( ** ) x y = {magn = x.magn *. y.magn; arg = x.arg +. y.arg}
 
 end

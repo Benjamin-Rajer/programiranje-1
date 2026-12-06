@@ -62,8 +62,8 @@ let primer_min_and_rest = min_and_rest [3; 1; 2; 1]
  Funkcija `selection_sort` je implementacija zgoraj opisanega algoritma.
  Kakšna je njena časovna zahtevnost?
  !
- Časovna zahtevnost je O(n^2), vsak element seznama vstavljamo v nov seznam,
- torej za vsak element lahko porabimo n časa, elementov pa je tudi n
+ Časovna zahtevnost je O(n^2). Iskanje elementa je O(n), to naredimo n-krat,
+ torej za vsak element da ga najdemo porabimo n časa, elementov pa je tudi n
  !
  Namig: Uporabite funkcijo `min_and_rest` iz prejšnje naloge.
 [*----------------------------------------------------------------------------*)
@@ -156,11 +156,16 @@ let primer_index_min_3 = index_min [|8; 9; 1; 2; 3; 5|] 1 5
  Kakšna je njena časovna zahtevnost?
 [*----------------------------------------------------------------------------*)
 
-let selection_sort_array a = ()
-  (*let upper = Array.length a - 1 in
-  let rec aux a i = 
-    let *) 
- 
+let selection_sort_array arr = 
+  (*vzeti moramo najmanjši element in ga zamenjati s trenutnim indeksom meje*)
+  let max_i = Array.length arr - 1 in
+  let rec aux i = 
+    if i >= max_i then () else
+      let n = index_min arr i max_i in
+      swap arr n i; 
+      aux (i+1) in
+  aux 0
+
 
 let primer_selection_sort_array =
   let test = [|3; 2; 5; 9; 1; 7; 4; 3|] in

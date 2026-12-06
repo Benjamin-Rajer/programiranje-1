@@ -21,7 +21,24 @@
 #
 ###############################################################################
 
+def merge(target, list1, list2):
+    i, j = 0, 0
+    while i < len(list1) and j < len(list2):
+        if list1[i] <= list2[j]:
+            target[i+j] = list1[i]
+            i+=1
+        else:
+            target[i+j] = list2[j]
+            j+=1
+    if i == len(list1):
+        target[i+j:] = list2[j:]
+    else:
+        target[i+j:] = list1[i:]
 
+list_1 = [1, 3, 5, 7, 10]
+list_2 = [1, 2, 3, 4, 5, 6, 7]
+target = [-1 for _ in range(len(list_1) + len(list_2))]
+merge(target, list_1, list_2)
 ###############################################################################
 # Tabelo želimo urediti z zlivanjem (merge sort). Tabelo razdelimo na polovici,
 # ju rekurzivno uredimo in nato zlijemo z uporabo funkcije [zlij].
@@ -37,7 +54,16 @@
 #     >>> a
 #     [2, 3, 4, 5, 10, 11, 15, 17, 18]
 ###############################################################################
+def mergesort(sez):
+    if len(sez) <= 1:
+        return sez
+    else:
+        pol = len(sez) // 2
+        merge(sez, mergesort(sez[:pol]), mergesort(sez[pol:]))
+        return sez
+    
 
+a = [10, 4, 5, 15, 11, 3, 17, 2, 18]
 ###############################################################################
 # Na predavanjih ste implementirali imperativno verzijo pivotiranja v OCamlu, 
 # prepišite jo v Python in jo uporabite kot osnovo za reševanje problemov s 
@@ -70,8 +96,17 @@
 #     >>> a
 #     [10, 0, 2, 4, 11, 5, 17, 15, 18]
 ###############################################################################
+def pivot(a, start, end):
+    index = start
+    for i in range(start+1, end+1):
+        if a[i] < a[index]:
+            a[i], a[index] = a[index], a[i]
+            a[i], a[index+1] = a[index+1], a[i]
+            index += 1
+    return index
 
 
+a = [10, 4, 5, 15, 11, 2, 17, 0, 18]
 ###############################################################################
 # V tabeli želimo poiskati vrednost k-tega elementa po velikosti.
 #
@@ -86,6 +121,17 @@
 # po velikosti. Funkcija sme spremeniti tabelo [a]. Cilj naloge je, da jo
 # rešite brez da v celoti uredite tabelo [a].
 ###############################################################################
+def kth_element(a, k):
+    i, j = 0, len(a)-1
+    while i < j:
+        p = pivot(a, i, j)
+        if k == p:
+            return a[p]
+        elif k < p:
+            j = p-1
+        else:
+            i = p+1
+    return a[i]
 
 
 ###############################################################################

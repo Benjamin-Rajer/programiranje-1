@@ -28,7 +28,7 @@ type 'a tree =
 
 let leaf x = Node (Empty, x, Empty)
 
-let test_tree = Empty (* Zapišite testni primer *)
+let test_tree = Node(Node(leaf 0, 2, Empty), 5, Node(leaf 6, 7, leaf 11))
 
 (*----------------------------------------------------------------------------*
  Funkcija `mirror` vrne prezrcaljeno drevo. Na primeru `test_tree` torej vrne
@@ -40,7 +40,11 @@ let test_tree = Empty (* Zapišite testni primer *)
       11  6   0
 [*----------------------------------------------------------------------------*)
 
-let mirror _ = ()
+let rec mirror drevo = 
+  match drevo with
+  | Empty -> Empty
+  | Node(d1, x, d2) -> Node(mirror d2, x, mirror d1)
+
 
 let primer_mirror = mirror test_tree
 (* val primer_mirror : int tree =
@@ -52,9 +56,13 @@ let primer_mirror = mirror test_tree
  vseh vozlišč drevesa.
 [*----------------------------------------------------------------------------*)
 
-let height _ = ()
+let rec height drevo = match drevo with
+| Empty -> 0
+| Node(d1,x,d2) -> max (height d1) (height d2) + 1
 
-let size _ = ()
+let rec size drevo = match drevo with
+| Empty -> 0
+| Node(d1,_,d2) -> size d1 + size d2 + 1
 
 let primer_height = height test_tree
 (* val primer_height : int = 3 *)
@@ -67,7 +75,9 @@ let primer_size = size test_tree
  drevesa `tree`, preslikane s funkcijo `f`.
 [*----------------------------------------------------------------------------*)
 
-let map_tree _ _ = ()
+let rec map_tree f drevo = match drevo with
+| Empty -> Empty
+| Node(d1,x,d2) -> Node(map_tree f d1, f x, map_tree f d2)
 
 let primer_map_tree = map_tree ((<) 3) test_tree
 (* val primer_map_tree : bool tree =
@@ -79,8 +89,12 @@ let primer_map_tree = map_tree ((<) 3) test_tree
  naj bo takšen, da v primeru dvojiškega iskalnega drevesa vrne urejen seznam.
 [*----------------------------------------------------------------------------*)
 
-let list_of_tree _ = ()
+let rec list_of_tree drevo = 
+  match drevo with
+  | Empty -> []
+  | Node(d1,x,d2) -> list_of_tree d1 @ [x] @ list_of_tree d2
 
+    
 let primer_list_of_tree = list_of_tree test_tree
 (* val primer_list_of_tree : int list = [0; 2; 5; 6; 7; 11] *)
 
@@ -90,8 +104,11 @@ let primer_list_of_tree = list_of_tree test_tree
  torej drevo npr. ni oblike `Node (leaf 1, 1, leaf 2)`. Prazno drevo je BST.
 [*----------------------------------------------------------------------------*)
 
-let is_bst _ = ()
-
+let rec is_bst drevo = 
+  let sez = list_of_tree drevo in
+  let sortiran = List.sort (fun x y -> x - y) sez in 
+  sez = sortiran
+  
 let primer_is_bst = is_bst test_tree
 (* val primer_is_bst : bool = true *)
 
@@ -109,9 +126,14 @@ let primer_is_bst_2 = test_tree |> mirror |> is_bst
  `member` preveri, ali je dani element v iskalnem drevesu.
 [*----------------------------------------------------------------------------*)
 
-let insert _ _ = ()
-
-let member _ _ = ()
+let rec insert x drevo =
+  match drevo with 
+  | Empty -> Node(Empty, x, Empty)
+  | Node(d1, y, d2) -> if x < y then Node(insert x d1, y, d2) else Node(d1, y, insert x d2)
+  
+let rec member x drevo = match drevo with
+| Empty -> false
+| Node(d1, y, d2) -> if x = y then true else if x < y then member x d1 else member x d2
 
 let primer_insert = insert 2 (leaf 4)
 (* val primer_insert : int tree = Node (Node (Empty, 2, Empty), 4, Empty) *)
@@ -124,9 +146,17 @@ let primer_member = member 3 test_tree
 
  Premislite, kolikšna je časovna zahtevnost funkcije `member` in kolikšna
  funkcije `member2` na drevesu z `n` vozlišči, ki ima globino `log n`.
+ !
+ Časovna zahtevnost BST je O(log n), ker samo gremo po globini 1x.
+ Ni nam treba vseh preverjati, ker nam že velikost črta veliko možnosti
+
+ Časovna zahtevnost navadnega drevesa je O(n), ker moramo vsako vozlišče preveriti
+ !
 [*----------------------------------------------------------------------------*)
 
-let member2 _ _ = ()
+let rec member2 x drevo = match drevo with
+| Empty -> false
+| Node (d1, y, d2) -> if x = y then true else member2 x d1 || member2 x d2
 
 let primer_member2 = member2 3 test_tree
 (* val primer_member2 : bool = false *)
@@ -138,9 +168,37 @@ let primer_member2 = member2 3 test_tree
  manjši od korena, če obstaja.
 [*----------------------------------------------------------------------------*)
 
-let succ _ = ()
+let succ drevo = match drevo with
+| Empty -> None
+| Node(d1, x, d2) -> if is_bst drevo then 
+  let rec aux dr =
+    match dr with
+    | Empty -> None
+    | Node(Empty, y, _) -> Some y (*ko naletimo na prvi empty levo, vemo, da imamo najmanjšega*)
+    | Node(dr1,_,_) -> aux dr1 in
+  aux d2
+  else (*če ni bst*)
+    let sez = List.sort (fun x y -> x - y) (list_of_tree drevo) in
+    let rec aux = function
+    | z1 :: z2 :: zs -> if x = z1 then Some z2 else aux (z2::zs)
+    | _ -> None in
+    aux sez
 
-let pred _ = ()
+let pred drevo = match drevo with
+  | Empty -> None
+  | Node(d1, x, d2) -> if is_bst drevo then
+    let rec aux dr =
+      match dr with
+      | Empty -> None
+      | Node(_, y, Empty) -> Some y
+      | Node(_,_,dr1) -> aux dr1 in
+    aux d1
+    else
+      let sez = List.sort (fun x y -> y - x) (list_of_tree drevo) in
+      let rec aux = function
+      | z1 :: z2 :: zs -> if x = z1 then Some z2 else aux zs
+      | _ -> None in
+    aux sez 
 
 let primer_succ = succ test_tree
 (* val primer_succ : int option = Some 6 *)
@@ -161,7 +219,14 @@ let primer_pred = pred (Node (Empty, 5, leaf 7))
  izbrišemo iz levega poddrevesa. Za vajo lahko implementirate oba načina.
 [*----------------------------------------------------------------------------*)
 
-let delete _ _ = ()
+let rec delete x drevo = match drevo with
+| Node(d1, y, d2) -> if x = y then
+  match succ drevo with
+  | None -> d1
+  | Some z -> Node(d1, z, delete z d2)
+  else if x < y then Node(delete x d1, y, d2) 
+  else Node(d1, y, delete x d2)
+| Empty -> failwith "Element ni v drevesu"
 
 let primer_delete = delete 7 test_tree
 (* val primer_delete : int tree =
@@ -195,7 +260,29 @@ let primer_delete = delete 7 test_tree
  uravnoteženo.
 [*----------------------------------------------------------------------------*)
 
-let is_avl _ = ()
+let rec is_avl drevo = match drevo with
+| Empty -> true
+| Node(d1, x, d2) -> let v1 = height d1 in let v2 = height d2 in
+  if v1 - v2 < -1 || v1 - v2 > 1 then false else is_avl d1 && is_avl d2 
+(*Height je O(n), tako da za vsak element rabimo O(n), da izračunamo višini.
+Ker gremo čez vsak element, je to O(n^2). To je najslabši primer. 
+Če je drevo uravnoteženo, potem vsak nivo bo skupno delovanje višine šlo čez približno n elementov.
+nivojev je log n, za vsakega rabimo n, to je skupaj O(n * log n) *)
+
+(*hkrati moramo iti računati višino in uravnoteženost - verjetno lahko s kakim counterjem za desno/levo*)
+let is_avl drevo = 
+  let rec aux dr =
+    match dr with
+    | Empty -> (true, 0)
+    | Node(Empty, x, Empty) -> (true, 1)
+    | Node(d1, y, d2) -> let (c1, a) = aux d1 in let (c2, b) = aux d2 in
+      let pogoj = if a - b < - 1 || a - b > 1 then false else true in  
+      (c1 && c2 && pogoj, max a b + 1)
+      (*vzeli bomo max višin dreves*) 
+    in
+  let (pogoj,_) = aux drevo in
+  pogoj
+
 
 let primer_is_avl = is_avl test_tree
 (* val primer_is_avl : bool = true *)
@@ -218,9 +305,21 @@ let primer_is_avl_2 = is_avl (leaf 1 |> insert 2 |> insert 3)
  rotacija ohranja strukturo BST.
 [*----------------------------------------------------------------------------*)
 
-let rotate_left _ = ()
+let rotate_left drevo = 
+  match drevo with
+  | Empty -> Empty
+  | Node(d1, x, d2) -> 
+    match d2 with
+    | Empty -> failwith "Ni možno rotirati"
+    | Node(d3, y, d4) -> Node(Node(d1, x, d3), y, d4)
 
-let rotate_right _ = ()
+let rotate_right drevo = 
+  match drevo with
+  | Empty -> Empty
+  | Node(d1, y, d2) ->
+    match d1 with
+    | Empty -> failwith "Ni možno rotirati"
+    | Node(d3, x, d4) -> Node(d3, x, Node(d4, y, d2))
 
 let primer_rotate_left = rotate_left test_tree
 (* val primer_rotate_left : int tree =
@@ -248,18 +347,30 @@ let primer_rotate_left_2 = list_of_tree (rotate_left test_tree)
  katere primere obravnava funkcija `balance`.
 [*----------------------------------------------------------------------------*)
 
-(*
+
 let imbalance = function
   | Empty -> 0
   | Node (l, _, r) -> height l - height r
 
-let balance tree =
+let old_balance tree =
   match tree with
   | Node (l, _, _) when imbalance tree = 2 && imbalance l = 1 ->
       rotate_right tree
   | Node (l, x, r) when imbalance tree = 2 ->
       Node (rotate_left l, x, r) |> rotate_right
   | Node (_, _, r) when imbalance tree = -2 && imbalance r = -1 ->
+      rotate_left tree
+  | Node (l, x, r) when imbalance tree = -2 ->
+      Node (l, x, rotate_right r) |> rotate_left
+  | _ -> tree
+
+let balance tree =
+  match tree with
+  | Node (l, _, _) when imbalance tree = 2 && imbalance l >= 0 ->
+      rotate_right tree
+  | Node (l, x, r) when imbalance tree = 2 ->
+      Node (rotate_left l, x, r) |> rotate_right
+  | Node (_, _, r) when imbalance tree = -2 && imbalance r <= 0 ->
       rotate_left tree
   | Node (l, x, r) when imbalance tree = -2 ->
       Node (l, x, rotate_right r) |> rotate_left
@@ -284,7 +395,7 @@ let primer_avl_insert_2 =
   ( height (List.fold_left (fun tree x -> insert x tree) Empty xs),
     height (List.fold_left (fun tree x -> avl_insert x tree) Empty xs) )
 (* val primer_avl_insert_2 : int * int = (100, 7) *)
-*)
+
 
 (*----------------------------------------------------------------------------*
  Funkcija `avl_delete x tree` iz AVL drevesa `tree` izbriše element `x`.
@@ -310,7 +421,15 @@ let avl_test_tree =
       7,
       Node (Empty, 8, leaf 9) )
 
-let avl_delete _ _ = ()
+let avl_delete x drevo = 
+  match drevo with
+  | Node(d1, y, d2) -> if x = y then
+    match succ drevo with
+    | None -> d1
+    | Some z -> Node(d1, z, delete z d2) |> balance
+    else if x < y then Node(delete x d1, y, d2) |> balance
+    else Node(d1, y, delete x d2) |> balance
+  | Empty -> failwith "Element ni v drevesu"
 
 let primer_avl_delete = avl_delete 9 avl_test_tree
 (* val primer_avl_delete : int tree =
@@ -361,7 +480,13 @@ let test_dict : (string, int) dict =
  slovar vrednosti morda ne vsebuje, vrne `option` tip.
 [*----------------------------------------------------------------------------*)
 
-let dict_get _ _ = ()
+let rec dict_get key tree = 
+  match tree with
+  | Empty -> None
+  | Node(d1, (x,y), d2) -> 
+    if key = x then Some y 
+    else if key < x then dict_get key d1 
+    else dict_get key d2
 
 let primer_dict_get = dict_get "banana" test_dict
 (* val primer_dict_get : int option = None *)
@@ -379,7 +504,14 @@ let primer_dict_get_2 = dict_get "c" test_dict
  parametra za tip ključev in vrednosti v primerjavi s tipom `dict_get`.
 [*----------------------------------------------------------------------------*)
 
-let print_dict _ = ()
+let print_dict dict = 
+  let sez = list_of_tree dict in
+  let rec aux s = 
+    match s with
+    | [] -> ()
+    | (a,b)::xs -> print_string (a ^ " : "); print_int b; print_newline (); aux xs in
+  aux sez;
+  print_newline ()
 
 let primer_print_dict = print_dict test_dict
 (* a : 0
@@ -393,7 +525,13 @@ let primer_print_dict = print_dict test_dict
  vrednost `value`. Če za nek ključ vrednost že obstaja, jo zamenja.
 [*----------------------------------------------------------------------------*)
 
-let dict_insert _ _ _ = ()
+let rec dict_insert key value dict = 
+  match dict with
+  | Empty -> Node(Empty, (key, value), Empty) 
+  | Node(d1, (x,y), d2) ->
+    if key = x then Node(d1, (x, value), d2)
+    else if key < x then Node(dict_insert key value d1, (x,y), d2) 
+    else Node(d1, (x,y), dict_insert key value d2)
 
 let primer_dict_insert = dict_insert "1" 14 test_dict |> print_dict
 (* 1 : 14
@@ -422,6 +560,9 @@ module type DICT = sig
 
   val empty : ('key, 'value) t
   (* Dodajte manjkajoče! *)
+  val get : 'key -> ('key, 'value) t -> 'value option
+  val insert : 'key -> 'value -> ('key, 'value) t -> ('key, 'value) t
+  val print : (string, int) t -> unit
 end
 
 module Tree_dict : DICT = struct
@@ -429,6 +570,9 @@ module Tree_dict : DICT = struct
 
   let empty = Empty
   (* Dodajte manjkajoče! *)
+  let get key tree = dict_get key tree
+  let insert key value tree = dict_insert key value tree
+  let print tree = print_dict tree
 end
 
 (*----------------------------------------------------------------------------*
@@ -439,7 +583,16 @@ end
 [*----------------------------------------------------------------------------*)
 
 module Count (D : DICT) = struct
-  let count _ = ()
+  let count list =
+    let rec aux list dict =
+      match list with
+      | [] -> D.print dict
+      | x::xs -> 
+        match D.get x dict with
+        | None -> aux xs (D.insert x 1 dict)
+        | Some y -> aux xs (D.insert x (y + 1) dict)
+      in
+    aux list D.empty
 end
 
 module Count_tree = Count (Tree_dict)

@@ -34,7 +34,25 @@ from functools import cache
 # 
 # medtem ko iz vrste 5 in stolpca 0 ne more pobegniti.
 # =============================================================================
+def moznost_pobega(soba, vrsta, stolpec, koraki): 
+    return False
 
+def najdi_enico(soba):
+    for i in range(len(soba)):
+        for j in range(len(soba[0])):
+            if soba[i][j] == 1:
+                return (i,j)
+    return None
+
+# naredimo tako, da proba program iti čim bolj proti enici, če ne more, gre potem v neko drugo stran
+# če to ne more pa potem gre nazaj
+# predpostavimo lahko da moznost_pobega deluje pravilno in da bo na vsakem naslednjem koraku tudi možen pobeg
+def pot_pobega(soba, vrsta, stolpec, koraki):
+    if not moznost_pobega(soba, vrsta, stolpec, koraki):
+        return None
+    
+    
+    
 
 # =============================================================================
 # Najdaljše naraščajoče podzaporedje

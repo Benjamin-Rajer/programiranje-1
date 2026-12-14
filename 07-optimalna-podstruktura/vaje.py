@@ -148,3 +148,11 @@ def kth_element(a, k):
 #     >>> a
 #     [2, 3, 4, 5, 10, 11, 15, 17, 18]
 ###############################################################################
+
+def quicksort(a):
+    def quicksort_part(a, start, end):
+        if start < end:
+            p = pivot(a, start, end)
+            quicksort_part(a, start, p-1)
+            quicksort_part(a, p+1, end)
+    quicksort_part(a, 0, len(a)-1)

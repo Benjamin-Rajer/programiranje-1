@@ -13,7 +13,13 @@ inductive Vektor (A : Type) : Nat -> Type where
 def mojVektor : Vektor Nat 3 :=
   Vektor.Sestavljen 1 (Vektor.Sestavljen 2 (Vektor.Sestavljen 3 Vektor.Prazen))
 
-def element : Seznam A -> A -> Bool := sorry
+def element [BEq A] : Seznam A -> A -> Bool :=
+  fun sez x =>
+    match sez with
+    | .Prazen => false
+    | .Sestavljen y ys =>
+      if x == y then true
+      else element ys x
 
 def stakni : Seznam A -> Seznam A -> Seznam A
   | .Prazen, ys => ys

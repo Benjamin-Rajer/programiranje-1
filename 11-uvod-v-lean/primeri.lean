@@ -61,13 +61,21 @@ theorem plus_asociativnost {k m n : Nat} : (k + m) + n = k + (m + n) := by
 
 
 theorem plus_komutativnost {m n : Nat} : m + n = n + m := by
+  have lema : m + 1 = 1 + m := by
+        induction m with
+        | zero =>
+            rewrite[nic_plus]
+            rfl
+        | succ n' ih =>
+            calc
+              n' + 1 + 1
+              _ = 1 + n' + 1 := by rw[ih]
   induction n with
   | zero =>
       rewrite [nic_plus]
       rfl
   | succ n' ih =>
-      have lema : m + 1 = 1 + m := by
-        sorry
+
       rewrite [plus_asociativnost]
       rewrite [←lema]
       rewrite [←plus_asociativnost]
@@ -134,4 +142,8 @@ theorem stakni_prazen (xs : Seznam A) : stakni .Prazen xs = xs :=
 
 theorem stakni_prazen' (xs : Seznam A) : stakni xs .Prazen = xs :=
   by
-    sorry
+    induction xs with
+    | Prazen => rfl
+    | Sestavljen x xs ih =>
+        rw[stakni]
+        rw[ih]

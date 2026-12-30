@@ -1,4 +1,5 @@
 from functools import cache
+import random
 # =============================================================================
 # Pričetek robotske vstaje
 # =============================================================================
@@ -34,9 +35,6 @@ from functools import cache
 # 
 # medtem ko iz vrste 5 in stolpca 0 ne more pobegniti.
 # =============================================================================
-def moznost_pobega(soba, vrsta, stolpec, koraki): 
-    return False
-
 def najdi_enico(soba):
     for i in range(len(soba)):
         for j in range(len(soba[0])):
@@ -44,15 +42,105 @@ def najdi_enico(soba):
                 return (i,j)
     return None
 
-# naredimo tako, da proba program iti čim bolj proti enici, če ne more, gre potem v neko drugo stran
-# če to ne more pa potem gre nazaj
-# predpostavimo lahko da moznost_pobega deluje pravilno in da bo na vsakem naslednjem koraku tudi možen pobeg
+def moznost_pobega(soba, vrsta, stolpec, koraki): 
+
+    premiki = [(0,1), (1,0), (0,-1), (-1,0)]
+    # prepovedi bodo indeksi teh smeri
+
+    (a,b) = najdi_enico(soba)
+    visina = len(soba)
+    sirina = len(soba[0])
+
+    def aux(koraki, i, j, prepoved):
+        if koraki < 0:
+            return False 
+
+        elif vrsta == i and stolpec == j:
+            return True
+        
+        res = False
+
+        for k, (p1,p2) in enumerate(premiki):
+            i1,j1 = i+p1, j+p2
+            if 0 <= i1 < visina and 0 <= j1 < sirina:
+                if soba[i1][j1] == 0 and (prepoved is None or prepoved != k):
+                    res = res or aux(koraki - 1, i1, j1, (k+2) % 4)
+        return res
+    
+    return aux(koraki, a, b, None)
+
+
+
 def pot_pobega(soba, vrsta, stolpec, koraki):
+    soba = [i.copy() for i in soba] # odstrani to če želiš videti, kako izgleda matrika s smermi
     if not moznost_pobega(soba, vrsta, stolpec, koraki):
-        return None
+        return "Pobeg ni možen"
+
+    premiki = [(0,1), (1,0), (0,-1), (-1,0)]
+
+    # prve smeri za backtracking - obratno kot gremo
+    smeri = {
+        (-1,0): "dol",
+        (1,0): "gor",
+        (0,-1): "desno",
+        (0,1): "levo"
+    }
+
+    # druge smeri za sestavljanje poti
+    smeri_2 = {
+        "gor": (-1, 0),
+        "dol": (1, 0),
+        "levo": (0, -1),
+        "desno": (0, 1)
+    }
+
+    (a,b) = najdi_enico(soba)
+    visina = len(soba)
+    sirina = len(soba[0])
+
+
+    # namesto ničel bomo pisali smeri kot besede. Ko pridemo do konca, dobimo v matriki smeri, po katerih moramo iti, da pridemo do enice
+    # začnemo pri enici in gremo okoli, vedno usmerimo v prejšnji kvadrat, iz katerega smo prišli
+    # če je v kvadratu že smer, bomo morali preveriti število že narejenih korakov
+    # če je naše število korakov večje, overwritamo to celico
+    def aux(koraki, i, j, prepoved):
+        if koraki < 0:
+            return
+        for k, (p1, p2) in enumerate(premiki):
+            i1, j1 = i+p1, j+p2
+
+            if 0 <= i1 < visina and 0 <= j1 < sirina and (prepoved is None or prepoved != k):
+
+                vrednost = soba[i1][j1]
+                if isinstance(vrednost, int):
+                    if vrednost == 0:
+                        soba[i1][j1] = (koraki, smeri[(p1,p2)])
+                        aux(koraki - 1, i1, j1, (k+2) % 4)
+                else:
+                    if koraki > vrednost[0]:
+                        soba[i1][j1] = (koraki, smeri[(p1,p2)])
+                        aux(koraki - 1, i1, j1, (k+2) % 4)
+
+    aux(koraki, a, b, None)
+
+    def preberi_pot(i, j, pot):
+        if i == a and j == b:
+            return pot
+        smer = soba[i][j][1]
+        p1, p2 = smeri_2[smer]
+        pot.append(smer)
+        return preberi_pot(i+p1, j+p2, pot)
+
+    return preberi_pot(vrsta, stolpec, [])
+        
     
-    
-    
+
+soba1 = [[0, 1, 0, 0, 2],
+[0, 2, 2, 0, 0],
+[0, 0, 2, 2, 0],
+[2, 0, 0, 2, 0],
+[0, 2, 2, 0, 0],
+[0, 0, 0, 2, 2]]
 
 # =============================================================================
 # Najdaljše naraščajoče podzaporedje
@@ -66,6 +154,79 @@ def pot_pobega(soba, vrsta, stolpec, koraki):
 # podzaporedje `[2, 3, 4, 4, 6, 7, 8, 9]`.
 # -----------------------------------------------------------------------------
 
+# ko smo v enem koščku, lahko ga ali vzamemo ali izpustimo in gremo naprej, vzeli bomo maksimum od teh
+# včasih ga ne moremo vzeti, če je prejšnji večji od njega
+# lahko imamo zraven counter, ki nam pove, koliko elementov je v podzaporedju trenutno
+def najdaljse_narascajoce_podzaporedje(sez):
+
+    def max_seznam(sez1, sez2): # to sta v bistvu sestavljena seznama s seznamom številk in njegovo dolžino
+        if sez1[1] >= sez2[1]:
+            return sez1
+        return sez2
+
+    dolzina = len(sez)
+    def dp(index, acc):
+        if index == dolzina - 1:
+            return acc
+        el = sez[index]
+        if acc[0] == [] or el >= acc[0][-1]:
+            # dve možnosti, ali vzamemo ali pa izpustimo
+            acc[0].append(el)
+            acc[1] += 1
+            res1 = dp(index + 1, [acc[0].copy(), acc[1]])
+            acc[0].pop()
+            acc[1] -= 1
+
+            res2 = dp(index + 1, [acc[0].copy(), acc[1]])
+            
+            return max_seznam(res1, res2)
+
+        else:
+            # ena možnost, lahko samo izpustimo
+            return dp(index + 1, [acc[0].copy(), acc[1]])
+
+    return dp(0, [[],0]) 
+
+# deluje, ampak ni efektivno - to je brute force
+
+def najdaljse_narascajoce_podzaporedje(sez):
+    dolzina = len(sez)
+
+    @cache # rabimo dati čim manj v dp da bo lahko cache dobro delal
+    def dp(index, zadnji_index):
+
+        if index >= dolzina:
+            return 0
+        
+        if zadnji_index is None or sez[index] >= sez[zadnji_index]:
+            res1 = dp(index + 1, index)
+            res2 = dp(index + 1, zadnji_index)
+            return max(1 + res1, res2)
+        else:
+            return dp(index + 1, zadnji_index)
+    # to nam elegantno izračuna dolžino, zdaj pa rabimo še skonstruirati zaporedje
+    # če element izberemo in je to optimalno, ga damo v seznam
+
+    res = []
+    i = 0
+    j = None
+    while i < dolzina:
+        if j is None or sez[i] >= sez[j]:
+            if dp(i, j) == 1 + dp(i+1, i):
+                res.append(sez[i])
+                j = i
+        i += 1 
+
+    return res
+
+# dp(i, j) = max (dp(i+1, i) + 1, dp(i+1, j)) 
+# dp(i,j) = najdaljše naraščajoče podzaporedje od pozicije i naprej
+# dve možnosti: ali vzamemo ali pa ne
+# če vzamemo, bomo dodali rezultatu 1 ker smo povečali zaporedje za 1, sicer pa ne
+# ko smo na koncu, nimamo več nič možnosti, dolžina je 0
+
+sez1 = [2, 3, 6, 8, 4, 4, 6, 7, 12, 8, 9]
+sez2 = [random.randint(1,10) for i in range(100)]
 
 
 
@@ -73,6 +234,40 @@ def pot_pobega(soba, vrsta, stolpec, koraki):
 # Rešitev sedaj popravite tako, da funkcija `vsa_najdaljsa` vrne seznam vseh
 # najdaljših naraščajočih podzaporedij.
 # -----------------------------------------------------------------------------
+def vsa_najdaljsa(sez):
+    dolzina = len(sez)
+
+    @cache
+    def dp(index, zadnji_index):
+
+        if index >= dolzina:
+            return 0
+        
+        if zadnji_index is None or sez[index] >= sez[zadnji_index]:
+            res1 = dp(index + 1, index)
+            res2 = dp(index + 1, zadnji_index)
+            return max(1 + res1, res2)
+        else:
+            return dp(index + 1, zadnji_index)
+
+    res = []
+
+    # šlo bo po vseh optimalnih poteh
+    def najdi_podzaporedje(i, j, s):
+        if i >= dolzina:
+            res.append(s)
+            return
+        
+        if j is None or sez[i] >= sez[j]:
+            if dp(i,j) == 1 + dp(i+1, i):
+                najdi_podzaporedje(i+1, i, s + [sez[i]])
+
+        if dp(i,j) == dp(i+1, j):
+            najdi_podzaporedje(i+1, j, s)
+
+
+    najdi_podzaporedje(0, None, [])
+    return res
 
 
 
@@ -101,7 +296,31 @@ def pot_pobega(soba, vrsta, stolpec, koraki):
 # dva.
 # =============================================================================
 
+#vsakič ko žabica skoči, porabi eno energijo
+# za izračunat rabimo koliko energije še ima pa na katerem mestu je, to je to
+# dp(i, en) = min (1 + dp(i+1, en - 1 + vrednost), 1 + dp(i+2, en - 2 + vrednost), ...) dokler nam ne zmanjka energije
+# + 1 pa dodamo ker naredimo skok naprej na uno mesto
+def zabica(mocvara):
+    dolzina = len(mocvara)
 
+    @cache
+    def dp(i, en):
+        if i >= dolzina: # za vsak slučaj
+            return 0
+        elif i + en >= dolzina: # če lahko naredi skok ven, potem naj ga kar takoj
+            return 1
+        res = None
+        for k in range(1, en + 1):
+            vr = 1 + dp(i+k, en - k + mocvara[i+k]) # en skok naredimo za k mest naprej
+            if res is None or vr <= res:
+                res = vr
+        return res
+
+    return dp(0, mocvara[0])
+
+
+moc1 = [2, 4, 1, 2, 1, 3, 1, 1, 5]
+moc2 = [4, 1, 8, 2, 11, 1, 1, 1, 1, 1]
 
 # =============================================================================
 # Nageljni
@@ -124,6 +343,60 @@ def pot_pobega(soba, vrsta, stolpec, koraki):
 #     [0, 1, 1, 0, 1, 1, 0, 1, 1]
 # =============================================================================
 
+# vedno mora ostati dovolj prostora za preostala korita, 
+# torej za k korit mora biti še k-1 prostora vmes, torej vsaj l*k + (k-1), ali pa k, odvisno od kje štejemo
+# postavitev korita bo tudi malo zafkrnjena, rabimo iti l korakov po koritu
+# za koščke preostalega balkona in število korit bomo uporabili cache koliko jih lahko postavimo
+# če je premalo prostora, nam ne bo uspelo, moramo nekako to ali preprečiti ali dati nek break
+# če imamo samo eno korito za postavit še, pogledamo vse možnosti za postavitev
+
+def stevilo_postavitev(n, m, l):
+    @cache
+    def dp(i, m):
+            if l*m + (m-1) > n-i:
+                return 0 # to ne bo ok, premalo prostora
+            if m == 0:
+                return 1 # tu smo končali in je vse ok
+            elif m == 1: 
+                # pogoj da ni ok preverimo že na začetku
+
+                res = n-i-l+1 # lahko postavimo ali pa zamaknjeno postavimo - toliko je možnosti izgleda idk
+                return res 
+            else:
+                # ali postavimo pa se premaknemo l+1 mest naprej ali pa ne postavimo pa gremo eno mesto naprej
+                return dp(i+l+1, m-1) + dp(i+1, m)
+            
+    return dp(0,m)
+
+
+
+def nageljni(n, m, l):
+    res = []
+    if stevilo_postavitev(n,m,l) == 0:
+        return res
+    
+    stevilo = m
+
+
+    def poisci_postavitve(i,m,acc):
+
+        if m == 0: # ko pridemo do 0, smo vse postavili in lahko dodamo v seznam
+            acc += (n-i) * [0]
+            res.append(acc)
+            return
+        elif m == 1:
+            for k in range(n-i-l+1):
+                poisci_postavitve(i+l+k, m-1, acc + k * [0] + l * [1])
+        else:
+            # prvo dajmo direkt eno postavit pa potem naprej, pa poglejmo še če je možno da spustimo 
+            poisci_postavitve(i+l+1, m-1, acc + l*[1] + [0])
+
+            if stevilo_postavitev(n-i-1, m, l) != 0:
+                poisci_postavitve(i+1, m, acc + [0])
+
+
+    poisci_postavitve(0,m,[])
+    return res
 
 
 # =============================================================================
@@ -168,3 +441,34 @@ def pot_pobega(soba, vrsta, stolpec, koraki):
 # zapil). Funkcija `pobeg` sprejme seznam, ki predstavlja finska mesta in vrne
 # seznam indeksov mest, v katerih se Mortimer ustavi.
 # =============================================================================
+
+# dp bo moral imeti podatek o trenutnem indeksu, kjer se nahajamo, in koliko denarja imamo še
+# dp(i, den) predstavlja optimalno pot iz mesta i ven
+# dp(i, den) = [i] + min(vse tiste poti, na katere gremo naprej)
+def pobeg(mesta):
+    dolzina = len(mesta)
+
+    @cache
+    def dp(i, den):
+        res = []
+        for pot in mesta[i]:
+            if pot[0] >= dolzina:
+                if den + pot[1] >= 0:
+                    return [i, pot[0]]
+            else:
+                vr = dp(pot[0], den + pot[1])
+                if vr != [] and (res == [] or len(vr) + 1 < len(res)):
+                    res = [i] + vr
+
+        return res
+
+    result = dp(0, 0)
+    if result == []:
+        return None
+    return result
+
+mesta = [[(1, 10), (3, -10)],    
+    [(2, 10), (5, -20)],     
+    [(3, -10)],              
+    [(4, 15)],               
+    [(5, 0)]]
